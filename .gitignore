@@ -1,0 +1,25 @@
+# Python runtime files
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Local secrets and environment files
+.env
+.env.*
+!.env.example
+
+# Large datasets and downloaded archives
+data/mfnet/images/
+data/mfnet/labels/
+data/mfnet/*.zip
+data/mfnet/visual/
+data/custom/raw/images/*
+data/custom/raw/labels/*
+data/custom/processed/images/*
+data/custom/processed/labels/*
+
+# Generated model experiments and local archives
+weights/*-experiment.pt
+thermal-semantic-git-package.zip
+*.log

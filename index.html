@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101820">
+  <title>Thermal Semantic Lab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="#workspace" aria-label="Thermal Semantic Lab home">
+        <span class="brand-mark"><i></i><i></i><i></i></span>
+        <span>THERMAL<br><b>SEMANTIC LAB</b></span>
+      </a>
+      <div class="topbar-meta">
+        <span class="status-dot"></span>
+        <span>LOCAL INFERENCE MODE</span>
+        <span class="version">PIPELINE / 0.1</span>
+      </div>
+    </header>
+
+    <section class="intro" id="workspace">
+      <div>
+        <p class="eyebrow">PIXEL-LEVEL UNDERSTANDING / INFRARED SPECTRUM</p>
+        <h1>Read the heat.<br><em>Map the scene.</em></h1>
+        <p class="intro-copy">A thermal-first interface for semantic segmentation. Upload a grayscale thermal frame or an aligned RGB-thermal frame, classify every pixel, and inspect the scene as structured information.</p>
+      </div>
+      <div class="intro-note"><span>01</span><p>UPLOAD<br><small>THERMAL FRAME</small></p></div>
+      <div class="intro-note"><span>02</span><p>CLASSIFY<br><small>PIXEL BY PIXEL</small></p></div>
+      <div class="intro-note"><span>03</span><p>INSPECT<br><small>SEGMENTED OUTPUT</small></p></div>
+    </section>
+
+    <section class="workspace-grid">
+      <aside class="control-panel">
+        <div class="panel-heading"><span class="panel-index">01</span><h2>Input frame</h2></div>
+        <label class="dropzone" id="dropzone" for="file-input">
+          <input id="file-input" type="file" accept="image/png,image/jpeg,image/webp,image/tiff,video/mp4,video/webm,video/quicktime">
+          <span class="upload-icon">↥</span>
+          <strong>Drop thermal image</strong>
+          <span>or click to browse</span>
+          <small>THERMAL GRAYSCALE / RGB-T RGBA / TIFF · MAX 200 MB</small>
+        </label>
+        <button class="camera-button" id="camera-button" type="button"><span>START LIVE CAMERA</span><b>◉</b></button>
+        <video id="camera-video" autoplay muted playsinline hidden></video>
+        <div class="camera-status" id="camera-status">THERMAL CAMERA OFFLINE</div>
+        <div class="file-readout" id="file-readout">NO FRAME LOADED</div>
+        <div class="settings-block">
+          <div class="settings-title">CLASSIFICATION PROFILE <span>▾</span></div>
+          <div class="profile-list">
+            <button class="profile active" data-profile="urban"><span class="profile-swatch urban"></span><span><b>Urban night</b><small>5 semantic classes</small></span><span class="check">●</span></button>
+            <button class="profile" data-profile="human"><span class="profile-swatch human"></span><span><b>Human detection</b><small>3 semantic classes</small></span><span class="check">●</span></button>
+            <button class="profile" data-profile="agriculture"><span class="profile-swatch agriculture"></span><span><b>Field / agriculture</b><small>4 semantic classes</small></span><span class="check">●</span></button>
+          </div>
+        </div>
+        <div class="threshold-block">
+          <div class="threshold-label"><span>PIXEL SENSITIVITY</span><output id="sensitivity-value">62%</output></div>
+          <input id="sensitivity" type="range" min="25" max="90" value="62">
+        </div>
+        <button class="run-button" id="run-button" disabled><span>RUN SEGMENTATION</span><b>↗</b></button>
+      </aside>
+
+      <section class="visual-panel">
+        <div class="panel-heading visual-heading"><span class="panel-index">02</span><h2>Semantic output</h2><div class="live-label"><span></span><span id="live-label-text">LIVE VIEW</span></div></div>
+        <div class="canvas-wrap empty" id="canvas-wrap">
+          <div class="empty-state" id="empty-state"><div class="empty-cross">+</div><strong>Waiting for a thermal frame</strong><span>Upload an image to begin the pixel map.</span></div>
+          <canvas id="source-canvas"></canvas>
+          <canvas id="segmentation-canvas"></canvas>
+          <div class="canvas-tag">MASK / OVERLAY</div>
+        </div>
+        <div class="legend" id="legend"></div>
+      </section>
+    </section>
+
+    <section class="metrics-section">
+      <div class="section-label"><span>03</span><h2>Scene readout</h2><p>Derived from the current segmentation pass</p></div>
+      <div class="metrics-grid">
+        <article class="metric"><span>DOMINANT CLASS</span><strong id="dominant-class">—</strong><small id="dominant-percent">Awaiting input</small></article>
+        <article class="metric"><span>PIXELS PROCESSED</span><strong id="pixels-processed">—</strong><small>8-bit raster analysis</small></article>
+        <article class="metric"><span>THERMAL RANGE</span><strong id="thermal-range">—</strong><small>Relative intensity scale</small></article>
+        <article class="metric confidence"><span>CONFIDENCE ESTIMATE</span><strong id="confidence">—</strong><div class="confidence-bar"><i id="confidence-bar"></i></div></article>
+      </div>
+    </section>
+
+    <section class="communication-section">
+      <div class="section-label"><span>04</span><h2>Semantic communication</h2><p>Meaning sent instead of raw pixels</p></div>
+      <div class="communication-grid">
+        <article class="message-card">
+          <div class="message-heading"><span>TEXT MESSAGE</span><b>TRANSMITTED</b></div>
+          <p class="scene-description" id="scene-description">Upload a frame to generate a scene description.</p>
+          <pre id="payload-preview">{\n  "status": "waiting for input"\n}</pre>
+        </article>
+        <article class="message-card reconstruction-card">
+          <div class="message-heading"><span>RECONSTRUCTED IMAGE</span><b>THERMAL FRAME</b></div>
+          <div class="reconstruction-preview"><canvas id="reconstruction-canvas"></canvas><span>RECEIVER VIEW</span></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="transport-section">
+      <div class="section-label"><span>05</span><h2>Transmission study</h2><p>Measure the value of semantic communication</p></div>
+      <div class="transport-content">
+        <div class="mode-switch" role="group" aria-label="Transmission mode">
+          <button class="mode active" data-mode="semantic">SEMANTIC</button>
+          <button class="mode" data-mode="hybrid">HYBRID</button>
+          <button class="mode" data-mode="full">FULL FRAME</button>
+        </div>
+        <div class="transport-metrics">
+          <article class="transport-metric"><span>RAW FRAME</span><strong id="raw-size">—</strong><small>uploaded bytes</small></article>
+          <article class="transport-metric"><span>PACKET SENT</span><strong id="packet-size">—</strong><small id="packet-detail">semantic mask + text</small></article>
+          <article class="transport-metric"><span>BANDWIDTH SAVED</span><strong id="bandwidth-saved">—</strong><small id="transport-status">Waiting for input</small></article>
+        </div>
+      </div>
+    </section>
+
+    <footer><span>THERMAL SEMANTIC LAB / RESEARCH PROTOTYPE</span><span></span></footer>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
