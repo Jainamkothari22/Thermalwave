@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101820">
+  <title>Thermal Semantic Receiver</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="index.html" aria-label="Thermal Semantic Lab home">
+        <span class="brand-mark"><i></i><i></i><i></i></span>
+        <span>THERMAL<br><b>SEMANTIC RECEIVER</b></span>
+      </a>
+      <a class="receiver-back" href="index.html">TRANSMITTER DASHBOARD ↗</a>
+    </header>
+    <section class="receiver-head">
+      <p class="eyebrow">LIVE NETWORK RECEIVER</p>
+      <h1>Incoming scene</h1>
+      <div class="receiver-controls">
+        <input id="receiver-api-key" type="password" placeholder="API key, if configured" autocomplete="off" aria-label="API key">
+        <span class="receiver-status" id="receiver-status" role="status">Waiting for a transmission…</span>
+      </div>
+    </section>
+    <section class="receiver-images" aria-label="Latest received image and semantic mask">
+      <figure>
+        <figcaption>RECEIVED FRAME</figcaption>
+        <div class="receiver-empty" id="frame-empty">No image received yet</div>
+        <img id="received-frame" alt="Latest received thermal frame" hidden>
+      </figure>
+      <figure>
+        <figcaption id="mask-caption">SEMANTIC MASK</figcaption>
+        <div class="receiver-empty" id="mask-empty">Waiting for semantic mask</div>
+        <img id="received-mask" alt="Latest semantic segmentation mask" hidden>
+      </figure>
+    </section>
+    <section class="receiver-description">
+      <div class="message-heading"><span>SCENE MESSAGE</span><b id="receiver-event">NO TRANSMISSION</b></div>
+      <p id="received-description">The receiver will update when a sender runs segmentation.</p>
+    </section>
+    <footer><span>THERMAL SEMANTIC LAB / RECEIVER</span><span id="received-time"></span></footer>
+  </main>
+  <script src="receiver.js"></script>
+</body>
+</html>

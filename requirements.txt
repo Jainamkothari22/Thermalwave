@@ -2,6 +2,7 @@ fastapi>=0.115,<1
 uvicorn[standard]>=0.30,<1
 numpy>=2.0,<3
 Pillow>=10.0,<12
+pillow-heif>=0.18,<1
 python-multipart>=0.0.9,<1
 torch>=2.0,<3
 torchvision>=0.15,<1

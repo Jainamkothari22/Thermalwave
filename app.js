@@ -14,7 +14,14 @@ const cameraButton = document.querySelector('#camera-button');
 const cameraVideo = document.querySelector('#camera-video');
 const cameraStatus = document.querySelector('#camera-status');
 const liveLabelText = document.querySelector('#live-label-text');
+const targetMode = document.querySelector('#target-mode');
+const apiHostInput = document.querySelector('#api-host');
+const apiProtocol = window.location.protocol === 'https:' ? 'https:' : 'http:';
+const apiHostname = window.location.hostname || '127.0.0.1';
+const DEFAULT_API_HOST = `${apiProtocol}//${apiHostname}:8000`;
 let transmissionMode = 'semantic';
+
+apiHostInput.value = DEFAULT_API_HOST;
 
 const profiles = {
   urban: {
@@ -60,6 +67,40 @@ sensitivity.addEventListener('input', () => {
   sensitivityValue.textContent = `${sensitivity.value}%`;
   if (sourceImage) segmentImage();
 });
+
+targetMode.addEventListener('change', () => {
+  if (targetMode.value === 'local') {
+    apiHostInput.value = DEFAULT_API_HOST;
+  } else if (apiHostInput.value.trim() === DEFAULT_API_HOST) {
+    apiHostInput.value = '';
+  }
+});
+
+function getApiBaseUrl() {
+  const rawValue = (apiHostInput.value || '').trim();
+  if (targetMode.value === 'local') {
+    return DEFAULT_API_HOST;
+  }
+  if (!rawValue) {
+    throw new Error('Enter the target server URL, including its port if required.');
+  }
+
+  const protocol = window.location.protocol === 'https:' ? 'https:' : 'http:';
+  const candidate = /^[a-z][a-z\d+.-]*:\/\//i.test(rawValue) ? rawValue : `${protocol}//${rawValue}`;
+  let url;
+  try {
+    url = new URL(candidate);
+  } catch {
+    throw new Error('Enter a valid server URL, such as https://server.example.gov:8000.');
+  }
+  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) {
+    throw new Error('Use an HTTP(S) server URL without credentials, query parameters, or a fragment.');
+  }
+  if (window.location.protocol === 'https:' && url.protocol !== 'https:') {
+    throw new Error('This page uses HTTPS, so the target API must also use HTTPS.');
+  }
+  return url.href.replace(/\/+$/, '');
+}
 
 function loadFile(file) {
   if (!file || (!file.type.startsWith('image/') && !file.type.startsWith('video/'))) return;
@@ -227,14 +268,15 @@ async function segmentWithApi() {
   formData.append('sensitivity', sensitivity.value);
 
   try {
-    const response = await fetch('http://127.0.0.1:8000/api/segment', { method: 'POST', body: formData });
+    const apiUrl = `${getApiBaseUrl()}/api/segment`;
+    const response = await fetch(apiUrl, { method: 'POST', body: formData });
     if (!response.ok) {
       const errorBody = await response.json().catch(() => ({}));
       throw new Error(errorBody.detail || `Inference failed with ${response.status}`);
     }
     applyApiResult(await response.json());
   } catch (error) {
-    fileReadout.textContent = `${selectedFile.name} · THERMAL INPUT REQUIRED: ${error.message}`;
+    fileReadout.textContent = `${selectedFile.name} · API REQUEST FAILED: ${error.message}`;
   } finally {
     runButton.disabled = false;
     runButton.querySelector('span').textContent = originalLabel;
@@ -242,6 +284,10 @@ async function segmentWithApi() {
 }
 
 function applyApiResult(result) {
+  const visiblePhoto = result.sensorContract === 'visible-rgb-pass-through';
+  sourceCanvas.style.opacity = visiblePhoto ? '1' : '';
+  segmentationCanvas.style.opacity = visiblePhoto ? '0' : '';
+  document.querySelector('#canvas-tag').textContent = visiblePhoto ? 'VISIBLE PHOTO · NO THERMAL MASK' : 'MASK / OVERLAY';
   const maskImage = new Image();
   maskImage.onload = () => {
     const context = prepareCanvas(segmentationCanvas);
@@ -260,10 +306,10 @@ function applyApiResult(result) {
   document.querySelector('#dominant-class').textContent = result.dominantClass;
   document.querySelector('#dominant-percent').textContent = `${result.dominantPercent}% of visible pixels`;
   document.querySelector('#pixels-processed').textContent = result.pixels.toLocaleString();
-  document.querySelector('#thermal-range').textContent = `${result.minimum}–${result.maximum} / 255`;
-  document.querySelector('#confidence').textContent = `${result.confidence}%`;
-  document.querySelector('#confidence-bar').style.width = `${result.confidence}%`;
-  updateCommunication(result.description, result.labels, result.counts, result.pixels);
+  document.querySelector('#thermal-range').textContent = visiblePhoto ? 'N/A · visible photo' : `${result.minimum}–${result.maximum} / 255`;
+  document.querySelector('#confidence').textContent = visiblePhoto ? 'N/A' : `${result.confidence}%`;
+  document.querySelector('#confidence-bar').style.width = visiblePhoto ? '0%' : `${result.confidence}%`;
+  updateCommunication(result.description, result.labels, result.counts, result.pixels, visiblePhoto ? 'not applicable' : result.confidenceMethod);
   updateTransport(result.mask.length * 0.75 + result.description.length);
 }
 
@@ -281,7 +327,7 @@ function updateMetrics(counts, min, max, total) {
   updateCommunication('', profile.labels, counts, total);
 }
 
-function updateCommunication(description, labels, counts, total) {
+function updateCommunication(description, labels, counts, total, confidence = 'baseline estimate') {
   const dominantIndex = counts.indexOf(Math.max(...counts));
   const dominantLabel = labels[dominantIndex];
   const dominantPercent = Math.round((counts[dominantIndex] / total) * 100);
@@ -291,7 +337,7 @@ function updateCommunication(description, labels, counts, total) {
     classes: labels.filter((_, index) => counts[index] > 0),
     dominant: dominantLabel,
     pixels: total,
-    confidence: 'baseline estimate'
+    confidence
   }, null, 2);
 }
 

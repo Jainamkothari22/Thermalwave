@@ -21,6 +21,7 @@
         <span class="status-dot"></span>
         <span>LOCAL INFERENCE MODE</span>
         <span class="version">PIPELINE / 0.1</span>
+        <a class="receiver-link" href="receiver.html">OPEN RECEIVER ↗</a>
       </div>
     </header>
 
@@ -28,7 +29,7 @@
       <div>
         <p class="eyebrow">PIXEL-LEVEL UNDERSTANDING / INFRARED SPECTRUM</p>
         <h1>Read the heat.<br><em>Map the scene.</em></h1>
-        <p class="intro-copy">A thermal-first interface for semantic segmentation. Upload a grayscale thermal frame or an aligned RGB-thermal frame, classify every pixel, and inspect the scene as structured information.</p>
+        <p class="intro-copy">Upload thermal frames for segmentation or standard photos for delivery to another device. Visible-light photos are transferred without thermal analysis.</p>
       </div>
       <div class="intro-note"><span>01</span><p>UPLOAD<br><small>THERMAL FRAME</small></p></div>
       <div class="intro-note"><span>02</span><p>CLASSIFY<br><small>PIXEL BY PIXEL</small></p></div>
@@ -39,16 +40,27 @@
       <aside class="control-panel">
         <div class="panel-heading"><span class="panel-index">01</span><h2>Input frame</h2></div>
         <label class="dropzone" id="dropzone" for="file-input">
-          <input id="file-input" type="file" accept="image/png,image/jpeg,image/webp,image/tiff,video/mp4,video/webm,video/quicktime">
+          <input id="file-input" type="file" accept="image/png,image/jpeg,image/webp,image/tiff,image/heic,image/heif,video/mp4,video/webm,video/quicktime">
           <span class="upload-icon">↥</span>
-          <strong>Drop thermal image</strong>
+          <strong>Drop image</strong>
           <span>or click to browse</span>
-          <small>THERMAL GRAYSCALE / RGB-T RGBA / TIFF · MAX 200 MB</small>
+          <small>THERMAL OR NORMAL PHOTO · JPEG / PNG / WEBP / TIFF / HEIC · MAX 25 MB</small>
         </label>
         <button class="camera-button" id="camera-button" type="button"><span>START LIVE CAMERA</span><b>◉</b></button>
         <video id="camera-video" autoplay muted playsinline hidden></video>
         <div class="camera-status" id="camera-status">THERMAL CAMERA OFFLINE</div>
         <div class="file-readout" id="file-readout">NO FRAME LOADED</div>
+        <div class="settings-block target-block">
+          <div class="settings-title">TARGET DEVICE <span>▾</span></div>
+          <div class="target-controls">
+            <select id="target-mode" aria-label="Select send target">
+              <option value="local">Dashboard server</option>
+              <option value="remote">Custom API server</option>
+            </select>
+            <input id="api-host" type="text" value="http://127.0.0.1:8000" placeholder="https://server.example.gov:8000" autocomplete="url" spellcheck="false">
+            <small>Receiver device: open <a href="receiver.html">the receiver page</a>. Uploads go to this API server.</small>
+          </div>
+        </div>
         <div class="settings-block">
           <div class="settings-title">CLASSIFICATION PROFILE <span>▾</span></div>
           <div class="profile-list">
@@ -70,7 +82,7 @@
           <div class="empty-state" id="empty-state"><div class="empty-cross">+</div><strong>Waiting for a thermal frame</strong><span>Upload an image to begin the pixel map.</span></div>
           <canvas id="source-canvas"></canvas>
           <canvas id="segmentation-canvas"></canvas>
-          <div class="canvas-tag">MASK / OVERLAY</div>
+          <div class="canvas-tag" id="canvas-tag">MASK / OVERLAY</div>
         </div>
         <div class="legend" id="legend"></div>
       </section>

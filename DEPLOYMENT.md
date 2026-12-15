@@ -9,7 +9,7 @@ The trained MFNet model expects an RGBA PNG:
 - channels 0-2: aligned RGB image
 - channel 3: aligned thermal intensity, normalized to 0-255
 
-A grayscale thermal PNG, JPEG, or TIFF is also accepted. It uses the thermal-intensity heuristic because the current MFNet weights were trained for RGB plus thermal fusion. A normal webcam or visible-light video is not thermal night vision. The threshold adapter remains available for UI demonstrations only.
+A grayscale thermal PNG, JPEG, or TIFF is also accepted. It uses the thermal-intensity heuristic because the current MFNet weights were trained for RGB plus thermal fusion. Ordinary RGB photos, including HEIC/HEIF phone photos, are accepted for transfer and shown at the receiver without a thermal mask or thermal confidence estimate. Visible-light images are not thermal night vision.
 
 ## Local run
 
@@ -40,6 +40,18 @@ Clients must send that value in the `X-API-Key` header. Production deployments s
 7. Test lane calibration, vehicle counting, stopped vehicles, wrong-way movement, and emergency-vehicle alerts.
 
 The current `/api/segment` endpoint is an image-analysis endpoint, not a complete RTSP ingestion or tracking service.
+
+## Connecting the web app to a remote API
+
+In the web app, select **Other device / laptop** and enter the API server's reachable URL, for example `https://thermal-api.example.gov` or `https://thermal-api.example.gov:8000`. A URL without a scheme uses the same HTTP/HTTPS scheme as the page. When the web app is served over HTTPS, the API must also be served over HTTPS; browsers block insecure HTTP API requests from secure pages.
+
+If the web app and API use different origins (different scheme, hostname, or port), configure the API's `THERMAL_ALLOWED_ORIGINS` environment variable with the exact origin serving `index.html` (no path), for example:
+
+```powershell
+$env:THERMAL_ALLOWED_ORIGINS = "https://operator.example.gov"
+```
+
+For multiple frontends, provide a comma-separated list. Restart the API after changing this setting. Also ensure the API is reachable on the configured port through the host firewall and any reverse proxy forwards `/api/segment` to the backend. Do not enter `localhost` or `127.0.0.1` for a remote API: those addresses refer to the browser user's own computer.
 
 ## Drone pilot
 
@@ -95,6 +107,22 @@ Do not use overall pixel accuracy as the only acceptance criterion. Report resul
 - calibration of confidence scores
 
 Keep entire locations or video sequences out of training when creating the test set. Randomly splitting adjacent frames will overstate performance.
+
+Run the held-out segmentation evaluation from the project root:
+
+```powershell
+py -m backend.evaluate_mfnet --data data/mfnet --weights weights/mfnet.pt --split test
+```
+
+The report includes pixel accuracy, foreground-only pixel accuracy, per-class IoU, mIoU with and without the unlabeled class, and the unlabeled-pixel fraction. Record the split and checkpoint used with any reported result.
+
+To measure the HTTP response time for `/api/segment`, start the API and send a paired RGBA PNG from the test split:
+
+```powershell
+py -m backend.benchmark_api --image data/mfnet/images/00878N.png --requests 50 --warmup 5
+```
+
+The benchmark reports localhost client-side round-trip latency, including inference and response transfer, but excluding server startup. Report the hardware and environment alongside the result.
 
 ## Adding training data
 
